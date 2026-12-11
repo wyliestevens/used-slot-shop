@@ -8,7 +8,7 @@ import { Phone, Mail, MapPin, Clock } from "lucide-react";
 export const metadata = buildMetadata({
   title: "Contact Used Slot Shop — Talk to a Slot Machine Expert",
   description:
-    "Call 928-418-5549 or send us a message. Open Mon-Fri 8am-4pm MST, Saturday by appointment. Based in Hackberry, AZ — shipping nationwide.",
+    "Call 928-435-5297 or send us a message. Open Mon-Fri 8am-4pm MST, Saturday by appointment. Based in Hackberry, AZ — shipping nationwide.",
   path: "/contact",
 });
 
