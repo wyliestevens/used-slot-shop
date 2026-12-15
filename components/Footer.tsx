@@ -11,13 +11,13 @@ export default function Footer() {
           <div className="flex items-center gap-3">
             <Image
               src="/logo.png"
-              alt="Used Slot Shop"
+              alt="One Of A Kind Slots"
               width={200}
               height={200}
               className="h-16 w-16 rounded-lg object-cover"
             />
             <div className="font-display text-xl font-bold">
-              Used<span className="text-brand-400">Slot</span>Shop
+              One Of A Kind<span className="text-brand-400"> Slots</span>
             </div>
           </div>
           <p className="mt-4 text-sm text-ink-300 max-w-sm">
@@ -85,7 +85,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-ink-800 bg-ink-950">
         <div className="container-wide py-4 text-center text-xs text-ink-400">
-          &copy; {new Date().getFullYear()} Used Slot Shop. All rights reserved.
+          &copy; {new Date().getFullYear()} One Of A Kind Slots. All rights reserved.
         </div>
       </div>
     </footer>
