@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   cookieConfig,
-  loadCredentials,
+  loadAllCredentials,
+  findUserByEmail,
   signSession,
   verifyPassword,
 } from "@/lib/auth";
@@ -34,9 +35,9 @@ export async function POST(req: Request) {
     );
   }
 
-  let creds;
+  let users;
   try {
-    ({ creds } = await loadCredentials());
+    ({ users } = await loadAllCredentials());
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: "Admin credentials not configured. Contact support." },
@@ -44,20 +45,27 @@ export async function POST(req: Request) {
     );
   }
 
-  const emailMatches = creds.email.trim().toLowerCase() === email;
-  const passwordMatches = await verifyPassword(password, creds.passwordHash);
-  if (!emailMatches || !passwordMatches) {
+  const user = findUserByEmail(users, email);
+  if (!user) {
     return NextResponse.json(
       { ok: false, error: "Wrong email or password" },
       { status: 401 }
     );
   }
 
-  const token = signSession("admin", creds.mustChangePassword === true);
+  const passwordMatches = await verifyPassword(password, user.passwordHash);
+  if (!passwordMatches) {
+    return NextResponse.json(
+      { ok: false, error: "Wrong email or password" },
+      { status: 401 }
+    );
+  }
+
+  const token = signSession(user.email, user.mustChangePassword === true);
   const jar = await cookies();
   jar.set(cookieConfig.name, token, cookieConfig);
   return NextResponse.json({
     ok: true,
-    mustChangePassword: creds.mustChangePassword === true,
+    mustChangePassword: user.mustChangePassword === true,
   });
 }

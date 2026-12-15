@@ -3,8 +3,9 @@ import { cookies } from "next/headers";
 import {
   cookieConfig,
   hashPassword,
-  loadCredentials,
-  saveCredentials,
+  loadAllCredentials,
+  findUserByEmail,
+  saveAllCredentials,
   signSession,
   verifyPassword,
   verifySession,
@@ -36,21 +37,21 @@ export async function POST(req: Request) {
   if (newPassword === currentPassword)
     return badRequest("New password must be different from current password");
 
-  const { creds, sha } = await loadCredentials();
-  const ok = await verifyPassword(currentPassword, creds.passwordHash);
+  const { users, sha } = await loadAllCredentials();
+  const user = findUserByEmail(users, session.userId);
+  if (!user) return NextResponse.json({ ok: false, error: "User not found" }, { status: 401 });
+
+  const ok = await verifyPassword(currentPassword, user.passwordHash);
   if (!ok) return NextResponse.json({ ok: false, error: "Current password is incorrect" }, { status: 401 });
 
   const newHash = await hashPassword(newPassword);
-  const next = {
-    ...creds,
-    passwordHash: newHash,
-    mustChangePassword: false,
-    updatedAt: new Date().toISOString(),
-  };
-  await saveCredentials(next, "admin: password updated", sha);
+  user.passwordHash = newHash;
+  user.mustChangePassword = false;
+  user.updatedAt = new Date().toISOString();
+  await saveAllCredentials(users, `admin: password updated (${user.email})`, sha);
 
   // Reissue session cookie with mustChange cleared.
-  const token = signSession("admin", false);
+  const token = signSession(session.userId, false);
   jar.set(cookieConfig.name, token, cookieConfig);
 
   return NextResponse.json({ ok: true });

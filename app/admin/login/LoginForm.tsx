@@ -7,7 +7,7 @@ export default function LoginForm() {
   const params = useSearchParams();
   const nextRaw = params.get("next") || "/admin";
   const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/admin";
-  const [email, setEmail] = useState("usedslotshop@gmail.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [err, setErr] = useState("");

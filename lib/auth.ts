@@ -28,18 +28,31 @@ export type Credentials = {
   updatedAt: string;
 };
 
-export async function loadCredentials(): Promise<{ creds: Credentials; sha: string | null }> {
+export async function loadAllCredentials(): Promise<{ users: Credentials[]; sha: string | null }> {
   const file = await readFile(CREDENTIALS_PATH);
   if (!file) throw new Error("Credentials file missing. Seed data/admin/credentials.json.");
-  return { creds: JSON.parse(file.content) as Credentials, sha: file.sha };
+  const parsed = JSON.parse(file.content);
+  // Support both legacy single-object and new array format
+  const users: Credentials[] = Array.isArray(parsed) ? parsed : [parsed];
+  return { users, sha: file.sha };
 }
 
-export async function saveCredentials(
-  creds: Credentials,
+/** @deprecated Use loadAllCredentials instead */
+export async function loadCredentials(): Promise<{ creds: Credentials; sha: string | null }> {
+  const { users, sha } = await loadAllCredentials();
+  return { creds: users[0], sha };
+}
+
+export function findUserByEmail(users: Credentials[], email: string): Credentials | undefined {
+  return users.find((u) => u.email.trim().toLowerCase() === email.trim().toLowerCase());
+}
+
+export async function saveAllCredentials(
+  users: Credentials[],
   message: string,
   sha: string | null
 ) {
-  const body = JSON.stringify(creds, null, 2) + "\n";
+  const body = JSON.stringify(users, null, 2) + "\n";
   const b64 = Buffer.from(body, "utf8").toString("base64");
   return writeFile({
     path: CREDENTIALS_PATH,
@@ -47,6 +60,21 @@ export async function saveCredentials(
     message,
     sha: sha ?? undefined,
   });
+}
+
+export async function saveCredentials(
+  creds: Credentials,
+  message: string,
+  sha: string | null
+) {
+  // Legacy single-user save — wraps into array
+  const { users } = await loadAllCredentials();
+  const idx = users.findIndex(
+    (u) => u.email.trim().toLowerCase() === creds.email.trim().toLowerCase()
+  );
+  if (idx >= 0) users[idx] = creds;
+  else users.push(creds);
+  return saveAllCredentials(users, message, sha);
 }
 
 // ───────── Password hashing (scrypt) ─────────
