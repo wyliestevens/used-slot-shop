@@ -5,7 +5,7 @@ A running record of every build, deploy, and meaningful change to the site. Newe
 ---
 
 ## Current state
-Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotshop.com, auto-deployed to Vercel from `main`. Owner edits content through `/admin` and the chat agent; a scheduled remote agent adds blog posts daily. As of 2026-12-16 the contact form delivers to the email in site settings (`oneofakindslots@yahoo.com`). A live test on 2026-12-16 was accepted by Resend from the verified `usedslotshop.com` sender with no fallback; only remaining check is that the owner sees it in the Yahoo inbox (or spam).
+Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotshop.com, auto-deployed to Vercel from `main`. Owner edits content through `/admin` and the chat agent; a scheduled remote agent adds blog posts daily. As of 2026-12-16 the contact form delivers inquiries to the email in site settings (`oneofakindslots@yahoo.com`) and sends the customer an auto-reply. **Open:** the auto-reply still sends from `noreply@usedslotshop.com`, which Wylie does not want customers to see. The route already prefers `info@oneofakindslots.com` and will switch on its own once `oneofakindslots.com` is added and verified in the Resend account (DNS records at GoDaddy) — that step is Wylie's to do; after it shows Verified, send a test and confirm `ownerFrom` reports the new domain.
 
 ---
 
@@ -19,8 +19,13 @@ Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotsh
 - `15:20` Committed `57bf3ff`, pushed; Vercel deployment succeeded; live `/llms.txt` shows the new address.
 - `15:22` No local build (no `node_modules`); relied on the Vercel build. HawkScan not run — no hawk runtime or `HAWK_API_KEY` in this environment. Did not send a live form submission, since it would email the owner and a customer address.
 - `15:40` User confirmed the address; sent one labelled test inquiry through the live `/api/contact` (customer email set to the same Yahoo address). Response: `delivered: true`, `autoReplySent: true`, `ownerFrom: noreply@usedslotshop.com`, `ownerFallback: false` — so `usedslotshop.com` is verified in the Resend account and no further Resend setup is needed.
+- `15:50` Wylie asked whether Resend should send from the Yahoo address. Answered no: `yahoo.com` can't be verified in Resend and Yahoo's DMARC policy rejects third-party mail claiming to be from it. No change.
+- `16:00` Wylie: customers must not get mail from `noreply@usedslotshop.com`. Checked DNS: `oneofakindslots.com` is registered at GoDaddy, no MX and no Resend records. Asked which sender to use; Wylie chose `oneofakindslots.com`.
+- `16:05` Added `info@oneofakindslots.com` as the first sender in `app/api/contact/route.ts` (`64b687e`). Sender fall-through now happens on any send error rather than only "domain not verified", so an unverified first sender can never break the form. Until the domain is verified, mail keeps going out from `usedslotshop.com`.
+- `16:10` Updated this log and `CLAUDE.md` at Wylie's request.
+- `16:15` Deploy of `64b687e` succeeded. Second labelled live test: `delivered: true`, `autoReplySent: true`, `ownerFrom: noreply@usedslotshop.com`, `ownerFallback: false` — the unverified `oneofakindslots.com` sender is rejected and the route falls through as intended.
 
-**Ended with:** fix live and accepted by Resend end-to-end. Next: owner confirms the two test emails are in the Yahoo inbox (check spam).
+**Ended with:** recipient fix live and tested. Sender change is code-ready but waiting on Wylie to add and verify `oneofakindslots.com` in Resend (resend.com/domains → Add domain → copy the DNS records into GoDaddy → Verify). Then send one test inquiry and check `ownerFrom`.
 
 ---
 
@@ -29,10 +34,11 @@ Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotsh
 **Status:** ✅ Live (deploy verified; live test accepted by Resend to the new address)
 **Headline commits:**
 - `57bf3ff` fix(contact): send inquiries to the site-settings email instead of hardcoded old Gmail
+- `64b687e` feat(contact): prefer info@oneofakindslots.com as sender once verified in Resend
 
 ### What changed
 - Inquiry notifications go to `site.email` (currently `oneofakindslots@yahoo.com`) rather than a hardcoded Gmail. Changing the email in `/admin` now changes where inquiries land.
-- Sender order is `noreply@usedslotshop.com` → `noreply@usedslotmachineshop.com` → `onboarding@resend.dev`, moving on only on a domain-not-verified error.
+- Sender order is `info@oneofakindslots.com` (not yet verified in Resend) → `noreply@usedslotshop.com` (verified, in use today) → `noreply@usedslotmachineshop.com` → `onboarding@resend.dev`, moving to the next whenever a send is rejected.
 - Safety net: if delivery to the settings address is rejected, the inquiry is retried to the old Gmail so no lead is lost; the response then carries `ownerFallback: true` and the error is logged.
 - Customer auto-reply now uses the current business name, phone, email and hours from site settings (it still said "Used Slot Shop", 928-418-5549 and the old hours).
 - `salesEmail`/`serviceEmail` in `site.json` and the email in `public/llms.txt` set to the new address.

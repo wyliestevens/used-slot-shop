@@ -7,9 +7,22 @@
 - **Repo:** github.com/wyliestevens/used-slot-shop
 - **Domain:** www.usedslotshop.com
 
-## Last Session: 2026-06-10
+## Last Session: 2026-12-16
 
 ### What Was Done
+- **Contact form emails now go to the new address.** `app/api/contact/route.ts` had `usedslotshop@gmail.com` hardcoded; it now reads the recipient from site settings (`data/content/site.json` → `email`, currently `oneofakindslots@yahoo.com`). Changing the email in `/admin` changes where inquiries land.
+- **Customer auto-reply** uses the current business name, phone, email and hours from site settings. Replies to it go to the site-settings email.
+- **Safety net:** if delivery to the settings address is rejected, the inquiry is retried to the old Gmail and the API response carries `ownerFallback: true`.
+- **Sender order:** `info@oneofakindslots.com` → `noreply@usedslotshop.com` → `noreply@usedslotmachineshop.com` → `onboarding@resend.dev`; the route moves to the next whenever a send is rejected. Only `usedslotshop.com` is verified in Resend today, so that is what customers currently see.
+- `salesEmail`/`serviceEmail` in `site.json` and the email in `public/llms.txt` set to the Yahoo address.
+- Live test submission accepted by Resend to the Yahoo address (`ownerFallback: false`).
+- Site is rebranded "One Of A Kind Slots" (owner-driven, Dec 2026); domain is still www.usedslotshop.com.
+
+### Open — needs Wylie
+- Wylie does not want customers emailed from `usedslotshop.com`. Add and verify `oneofakindslots.com` in the same Resend account (DNS records at GoDaddy). No code change needed afterwards; send a test and confirm `ownerFrom` shows `info@oneofakindslots.com`.
+- Resend cannot send from `@yahoo.com` (can't verify the domain; Yahoo DMARC rejects it) — don't attempt.
+
+### Session: 2026-06-10
 - **Blog auto-publish system built:**
   - Added `scheduledAt` field to BlogPost type
   - Created `/api/cron/publish` endpoint (auto-publishes drafts when scheduledAt passes)
@@ -29,7 +42,7 @@
 - **Removed aipeakbiz.com link from footer** (replaced with copyright)
 - Build verified — all changes compile successfully
 
-### Previous Session: 2026-05-25
+### Session: 2026-05-25
 - Initial SEO audit and 20+ code-level fixes
 - Blog system built with 32 posts (3 published, 29 drafts)
 - Shop pagination, image compression, schema improvements
