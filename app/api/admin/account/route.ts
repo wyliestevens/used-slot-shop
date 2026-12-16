@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   user.updatedAt = new Date().toISOString();
   await saveAllCredentials(users, `admin: password updated (${user.email})`, sha);
 
-  // Reissue session with the actual email (upgrades legacy "admin" sessions).
+  // Reissue session with actual email (upgrades legacy sessions).
   const token = signSession(user.email, false);
   jar.set(cookieConfig.name, token, cookieConfig);
 

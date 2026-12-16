@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   let users;
   try {
     ({ users } = await loadAllCredentials());
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       { ok: false, error: "Admin credentials not configured. Contact support." },
       { status: 503 }

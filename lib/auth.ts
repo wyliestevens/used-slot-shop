@@ -32,24 +32,17 @@ export async function loadAllCredentials(): Promise<{ users: Credentials[]; sha:
   const file = await readFile(CREDENTIALS_PATH);
   if (!file) throw new Error("Credentials file missing. Seed data/admin/credentials.json.");
   const parsed = JSON.parse(file.content);
-  // Support both legacy single-object and new array format
   const users: Credentials[] = Array.isArray(parsed) ? parsed : [parsed];
   return { users, sha: file.sha };
 }
 
-/** @deprecated Use loadAllCredentials instead */
-export async function loadCredentials(): Promise<{ creds: Credentials; sha: string | null }> {
-  const { users, sha } = await loadAllCredentials();
-  return { creds: users[0], sha };
-}
-
 export function findUserByEmail(users: Credentials[], email: string): Credentials | undefined {
-  return users.find((u) => u.email.trim().toLowerCase() === email.trim().toLowerCase());
+  const needle = email.trim().toLowerCase();
+  return users.find((u) => u.email.trim().toLowerCase() === needle);
 }
 
 /**
- * Resolve session userId to an actual email address.
- * Legacy sessions stored "admin" as the userId — map that to the first user.
+ * Resolve session userId to an actual email. Legacy sessions stored "admin".
  */
 export function resolveSessionEmail(sessionUserId: string, users: Credentials[]): string {
   if (sessionUserId === "admin") return users[0]?.email ?? "unknown";
@@ -69,21 +62,6 @@ export async function saveAllCredentials(
     message,
     sha: sha ?? undefined,
   });
-}
-
-export async function saveCredentials(
-  creds: Credentials,
-  message: string,
-  sha: string | null
-) {
-  // Legacy single-user save — wraps into array
-  const { users } = await loadAllCredentials();
-  const idx = users.findIndex(
-    (u) => u.email.trim().toLowerCase() === creds.email.trim().toLowerCase()
-  );
-  if (idx >= 0) users[idx] = creds;
-  else users.push(creds);
-  return saveAllCredentials(users, message, sha);
 }
 
 // ───────── Password hashing (scrypt) ─────────
@@ -109,12 +87,12 @@ export async function verifyPassword(plain: string, stored: string): Promise<boo
 }
 
 // ───────── Session cookie ─────────
-// Payload: userId:iat:mustChange:sig
+// Payload: email:iat:mustChange:sig
 
-export function signSession(userId = "admin", mustChange = false) {
+export function signSession(email: string, mustChange = false) {
   const iat = Math.floor(Date.now() / 1000);
   const mc = mustChange ? "1" : "0";
-  const payload = `${userId}:${iat}:${mc}`;
+  const payload = `${email}:${iat}:${mc}`;
   const sig = createHmac("sha256", secret()).update(payload).digest("hex");
   return `${payload}:${sig}`;
 }
@@ -123,6 +101,7 @@ export function verifySession(
   value: string | undefined
 ): { userId: string; iat: number; mustChange: boolean } | null {
   if (!value) return null;
+  // Format: email:iat:mustChange:sig — split from the right since email can't contain ":"
   const parts = value.split(":");
   if (parts.length !== 4) return null;
   const [userId, iatStr, mcStr, sig] = parts;
