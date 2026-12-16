@@ -47,6 +47,15 @@ export function findUserByEmail(users: Credentials[], email: string): Credential
   return users.find((u) => u.email.trim().toLowerCase() === email.trim().toLowerCase());
 }
 
+/**
+ * Resolve session userId to an actual email address.
+ * Legacy sessions stored "admin" as the userId — map that to the first user.
+ */
+export function resolveSessionEmail(sessionUserId: string, users: Credentials[]): string {
+  if (sessionUserId === "admin") return users[0]?.email ?? "unknown";
+  return sessionUserId;
+}
+
 export async function saveAllCredentials(
   users: Credentials[],
   message: string,

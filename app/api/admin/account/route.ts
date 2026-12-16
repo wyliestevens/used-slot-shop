@@ -5,6 +5,7 @@ import {
   hashPassword,
   loadAllCredentials,
   findUserByEmail,
+  resolveSessionEmail,
   saveAllCredentials,
   signSession,
   verifyPassword,
@@ -38,7 +39,8 @@ export async function POST(req: Request) {
     return badRequest("New password must be different from current password");
 
   const { users, sha } = await loadAllCredentials();
-  const user = findUserByEmail(users, session.userId);
+  const email = resolveSessionEmail(session.userId, users);
+  const user = findUserByEmail(users, email);
   if (!user) return NextResponse.json({ ok: false, error: "User not found" }, { status: 401 });
 
   const ok = await verifyPassword(currentPassword, user.passwordHash);
@@ -50,8 +52,8 @@ export async function POST(req: Request) {
   user.updatedAt = new Date().toISOString();
   await saveAllCredentials(users, `admin: password updated (${user.email})`, sha);
 
-  // Reissue session cookie with mustChange cleared.
-  const token = signSession(session.userId, false);
+  // Reissue session with the actual email (upgrades legacy "admin" sessions).
+  const token = signSession(user.email, false);
   jar.set(cookieConfig.name, token, cookieConfig);
 
   return NextResponse.json({ ok: true });
