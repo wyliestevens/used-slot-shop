@@ -4,6 +4,43 @@ A running record of every build, deploy, and meaningful change to the site. Newe
 
 ---
 
+## Current state
+Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotshop.com, auto-deployed to Vercel from `main`. Owner edits content through `/admin` and the chat agent; a scheduled remote agent adds blog posts daily. As of 2026-12-16 the contact form delivers to the email in site settings (`oneofakindslots@yahoo.com`). **Open:** nobody has sent a live test submission since the fix — confirm one arrives in the Yahoo inbox (check spam). If the API response shows `ownerFallback: true`, the Resend account behind `RESEND_API_KEY` has no verified sending domain and mail is still landing in the old Gmail.
+
+---
+
+## Session — 2026-12-16
+**Goal:** "All of the emails are going to the old email address, it needs to go to the new one."
+
+- `15:09` Read this log; local clone was 567 commits behind `origin/main` — fast-forwarded before touching anything.
+- `15:12` Diagnosed: owner changed `email` in `data/content/site.json` to `oneofakindslots@yahoo.com` on 2026-12-15 (commit `e57d6f3`, via admin chat), but `app/api/contact/route.ts` hardcoded `OWNER_EMAIL = "usedslotshop@gmail.com"`, so form notifications ignored the setting.
+- `15:14` DNS check: `usedslotmachineshop.com` (the route's "verified" sender) has no Resend records; `usedslotshop.com` does (DKIM at `resend._domainkey`, SES MX + SPF on `send.`). So the route had been falling back to `onboarding@resend.dev`, which can only email the Resend account owner — the reason a plain recipient swap could have broken the form.
+- `15:18` Rewrote the route (see v0.7.7), updated `salesEmail`/`serviceEmail` in site.json and the stale `info@usedslotshop.com` in `public/llms.txt`.
+- `15:20` Committed `57bf3ff`, pushed; Vercel deployment succeeded; live `/llms.txt` shows the new address.
+- `15:22` No local build (no `node_modules`); relied on the Vercel build. HawkScan not run — no hawk runtime or `HAWK_API_KEY` in this environment. Did not send a live form submission, since it would email the owner and a customer address.
+
+**Ended with:** fix live. Next: owner/Wylie submits one test inquiry and confirms it reaches Yahoo.
+
+---
+
+## v0.7.7 — Contact form emails follow the site-settings address
+**Date:** 2026-12-16
+**Status:** ✅ Live (deploy verified; end-to-end delivery not yet tested)
+**Headline commits:**
+- `57bf3ff` fix(contact): send inquiries to the site-settings email instead of hardcoded old Gmail
+
+### What changed
+- Inquiry notifications go to `site.email` (currently `oneofakindslots@yahoo.com`) rather than a hardcoded Gmail. Changing the email in `/admin` now changes where inquiries land.
+- Sender order is `noreply@usedslotshop.com` → `noreply@usedslotmachineshop.com` → `onboarding@resend.dev`, moving on only on a domain-not-verified error.
+- Safety net: if delivery to the settings address is rejected, the inquiry is retried to the old Gmail so no lead is lost; the response then carries `ownerFallback: true` and the error is logged.
+- Customer auto-reply now uses the current business name, phone, email and hours from site settings (it still said "Used Slot Shop", 928-418-5549 and the old hours).
+- `salesEmail`/`serviceEmail` in `site.json` and the email in `public/llms.txt` set to the new address.
+
+### Backfill — 2026-08-01 to 2026-12-15 (not previously logged)
+About 560 commits, nearly all automated: ~355 `admin:` and ~68 `chat:` content saves from the owner's CMS and chat agent, and daily blog posts from the scheduled agent (all drafts published, cron switched to daily). Notable manual changes: rebrand of hardcoded names to "One Of A Kind Slots", phone to 928-435-5297, address/map moved through Golden Valley → Hackberry → Fort Mohave, HomeSearch bar added to the shop page (`158c03a`), and admin auth rebuilt for multiple users with `oneofakindslots@yahoo.com` added as a second login (`5188761`…`c54ad11`, 2026-12-15).
+
+---
+
 ## v0.7.6 — Terms & Privacy are now admin-editable (Pages CMS + chat agent)
 **Date:** 2026-08-01
 **Status:** ✅ Live
