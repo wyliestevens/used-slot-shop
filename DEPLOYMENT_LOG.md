@@ -5,7 +5,7 @@ A running record of every build, deploy, and meaningful change to the site. Newe
 ---
 
 ## Current state
-Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotshop.com, auto-deployed to Vercel from `main`. Owner edits content through `/admin` and the chat agent; a scheduled remote agent adds blog posts daily. As of 2026-12-16 the contact form delivers to the email in site settings (`oneofakindslots@yahoo.com`). **Open:** nobody has sent a live test submission since the fix — confirm one arrives in the Yahoo inbox (check spam). If the API response shows `ownerFallback: true`, the Resend account behind `RESEND_API_KEY` has no verified sending domain and mail is still landing in the old Gmail.
+Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotshop.com, auto-deployed to Vercel from `main`. Owner edits content through `/admin` and the chat agent; a scheduled remote agent adds blog posts daily. As of 2026-12-16 the contact form delivers to the email in site settings (`oneofakindslots@yahoo.com`). A live test on 2026-12-16 was accepted by Resend from the verified `usedslotshop.com` sender with no fallback; only remaining check is that the owner sees it in the Yahoo inbox (or spam).
 
 ---
 
@@ -18,14 +18,15 @@ Next.js site for One Of A Kind Slots (formerly Used Slot Shop) at www.usedslotsh
 - `15:18` Rewrote the route (see v0.7.7), updated `salesEmail`/`serviceEmail` in site.json and the stale `info@usedslotshop.com` in `public/llms.txt`.
 - `15:20` Committed `57bf3ff`, pushed; Vercel deployment succeeded; live `/llms.txt` shows the new address.
 - `15:22` No local build (no `node_modules`); relied on the Vercel build. HawkScan not run — no hawk runtime or `HAWK_API_KEY` in this environment. Did not send a live form submission, since it would email the owner and a customer address.
+- `15:40` User confirmed the address; sent one labelled test inquiry through the live `/api/contact` (customer email set to the same Yahoo address). Response: `delivered: true`, `autoReplySent: true`, `ownerFrom: noreply@usedslotshop.com`, `ownerFallback: false` — so `usedslotshop.com` is verified in the Resend account and no further Resend setup is needed.
 
-**Ended with:** fix live. Next: owner/Wylie submits one test inquiry and confirms it reaches Yahoo.
+**Ended with:** fix live and accepted by Resend end-to-end. Next: owner confirms the two test emails are in the Yahoo inbox (check spam).
 
 ---
 
 ## v0.7.7 — Contact form emails follow the site-settings address
 **Date:** 2026-12-16
-**Status:** ✅ Live (deploy verified; end-to-end delivery not yet tested)
+**Status:** ✅ Live (deploy verified; live test accepted by Resend to the new address)
 **Headline commits:**
 - `57bf3ff` fix(contact): send inquiries to the site-settings email instead of hardcoded old Gmail
 
