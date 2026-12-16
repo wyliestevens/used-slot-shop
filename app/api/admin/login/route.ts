@@ -39,14 +39,18 @@ export async function POST(req: Request) {
   try {
     ({ users } = await loadAllCredentials());
   } catch (err) {
+    console.error("[login] Failed to load credentials:", err);
     return NextResponse.json(
       { ok: false, error: "Admin credentials not configured. Contact support." },
       { status: 503 }
     );
   }
 
+  console.log(`[login] attempt: email=${email}, users=${users.length}, emails=${users.map(u => u.email).join(",")}`);
+
   const user = findUserByEmail(users, email);
   if (!user) {
+    console.log(`[login] no user found for: ${email}`);
     return NextResponse.json(
       { ok: false, error: "Wrong email or password" },
       { status: 401 }
@@ -55,11 +59,14 @@ export async function POST(req: Request) {
 
   const passwordMatches = await verifyPassword(password, user.passwordHash);
   if (!passwordMatches) {
+    console.log(`[login] password mismatch for: ${email}`);
     return NextResponse.json(
       { ok: false, error: "Wrong email or password" },
       { status: 401 }
     );
   }
+
+  console.log(`[login] success: ${email}`);
 
   const token = signSession(user.email, user.mustChangePassword === true);
   const jar = await cookies();
