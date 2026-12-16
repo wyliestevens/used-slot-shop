@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { site } from "@/lib/site";
 
 export const runtime = "nodejs";
 
-const OWNER_EMAIL = "usedslotshop@gmail.com";
-// Resend requires a verified domain to send to arbitrary recipients. Until
-// usedslotmachineshop.com is verified, we fall back to their shared sender
-// — which can only email the Resend account owner. In that case the
-// customer auto-reply is best-effort and we don't block the submission.
-const FROM_VERIFIED = "Used Slot Shop <noreply@usedslotmachineshop.com>";
-const FROM_FALLBACK = "Used Slot Shop <onboarding@resend.dev>";
+// Owner notifications go to the email in site settings (data/content/site.json,
+// editable from /admin), so changing it there changes where inquiries land.
+const OWNER_EMAIL = site.email;
+// Last-resort recipient: Resend's shared sender can only deliver to the
+// Resend account owner's own address. Used only if delivery to OWNER_EMAIL is
+// rejected, so an inquiry is never lost.
+const LEGACY_OWNER_EMAIL = "usedslotshop@gmail.com";
+// Resend only sends to arbitrary recipients from a verified domain. Try each
+// sending domain in order; the shared resend.dev sender is the final fallback
+// and can only email the Resend account owner.
+const FROM_ADDRESSES = [
+  `${site.name} <noreply@usedslotshop.com>`,
+  `${site.name} <noreply@usedslotmachineshop.com>`,
+  `${site.name} <onboarding@resend.dev>`,
+];
 
 function esc(s: string) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -40,14 +49,14 @@ function customerHtml(name: string) {
   return `<!doctype html><html><body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;">
   <div style="max-width:560px;margin:0 auto;padding:24px;">
     <h2 style="margin:0 0 12px;font-size:20px;">Thanks for reaching out, ${esc(name)}.</h2>
-    <p style="font-size:15px;line-height:1.6;">We got your message and someone from Used Slot Shop will be in touch with you very soon.</p>
+    <p style="font-size:15px;line-height:1.6;">We got your message and someone from ${esc(site.name)} will be in touch with you very soon.</p>
     <p style="font-size:15px;line-height:1.6;">In the meantime, if you need us right away:</p>
     <ul style="font-size:15px;line-height:1.7;">
-      <li><strong>Call:</strong> 928-418-5549</li>
-      <li><strong>Email:</strong> usedslotshop@gmail.com</li>
-      <li><strong>Hours:</strong> Mon–Fri 8a–6p MST · Sat 9a–3p MST</li>
+      <li><strong>Call:</strong> ${esc(site.phone)}</li>
+      <li><strong>Email:</strong> ${esc(site.email)}</li>
+      <li><strong>Hours:</strong> ${esc([site.hours.weekdays, site.hours.saturday, site.hours.sunday].filter(Boolean).join(" · "))}</li>
     </ul>
-    <p style="font-size:15px;line-height:1.6;margin-top:20px;">— The Used Slot Shop team</p>
+    <p style="font-size:15px;line-height:1.6;margin-top:20px;">— The ${esc(site.name)} team</p>
   </div>
 </body></html>`;
 }
@@ -82,26 +91,32 @@ export async function POST(req: Request) {
 
     // Try the verified domain first; fall back to shared sender on domain error.
     async function sendOne(to: string, subject: string, html: string, replyTo: string) {
-      let r = await resend.emails.send({ from: FROM_VERIFIED, to: [to], replyTo, subject, html });
-      let fromUsed = FROM_VERIFIED;
-      if (isDomainError(r)) {
-        r = await resend.emails.send({ from: FROM_FALLBACK, to: [to], replyTo, subject, html });
-        fromUsed = FROM_FALLBACK;
+      let fromUsed = FROM_ADDRESSES[0];
+      let r = await resend.emails.send({ from: fromUsed, to: [to], replyTo, subject, html });
+      for (const from of FROM_ADDRESSES.slice(1)) {
+        if (!isDomainError(r)) break;
+        fromUsed = from;
+        r = await resend.emails.send({ from, to: [to], replyTo, subject, html });
       }
       return { r, fromUsed };
     }
 
     // Owner notification — critical. If this fails, the form fails.
-    const ownerResult = await sendOne(
-      OWNER_EMAIL,
-      `New inquiry from ${name}${machine ? ` — ${machine}` : ""}`,
-      ownerHtml(fields),
-      email
-    );
+    const ownerSubject = `New inquiry from ${name}${machine ? ` — ${machine}` : ""}`;
+    let ownerResult = await sendOne(OWNER_EMAIL, ownerSubject, ownerHtml(fields), email);
+    let ownerFallback = false;
+    if (ownerResult.r.error && OWNER_EMAIL.toLowerCase() !== LEGACY_OWNER_EMAIL) {
+      console.error(
+        `[contact] delivery to ${OWNER_EMAIL} failed, retrying to legacy inbox — verify a sending domain at resend.com/domains`,
+        ownerResult.r.error
+      );
+      ownerResult = await sendOne(LEGACY_OWNER_EMAIL, ownerSubject, ownerHtml(fields), email);
+      ownerFallback = true;
+    }
     if (ownerResult.r.error) {
       console.error("[contact] owner send failed", ownerResult.r.error);
       return NextResponse.json(
-        { ok: false, delivered: false, error: "We couldn't deliver your message. Please call 928-418-5549." },
+        { ok: false, delivered: false, error: `We couldn't deliver your message. Please call ${site.phone}.` },
         { status: 502 }
       );
     }
@@ -111,7 +126,7 @@ export async function POST(req: Request) {
     // Once the domain is verified in Resend, this path will succeed automatically.
     const customerResult = await sendOne(
       email,
-      "Thanks for reaching out to Used Slot Shop",
+      `Thanks for reaching out to ${site.name}`,
       customerHtml(name),
       OWNER_EMAIL
     );
@@ -120,7 +135,7 @@ export async function POST(req: Request) {
       autoReplySent = false;
       if (isRecipientRestrictionError(customerResult.r)) {
         console.warn(
-          "[contact] auto-reply skipped — domain not verified in Resend, using shared sender which can't email non-owner addresses. Verify usedslotmachineshop.com at resend.com/domains to enable auto-replies."
+          "[contact] auto-reply skipped — domain not verified in Resend, using shared sender which can't email non-owner addresses. Verify a sending domain at resend.com/domains to enable auto-replies."
         );
       } else {
         console.error("[contact] customer auto-reply failed", customerResult.r.error);
@@ -132,6 +147,7 @@ export async function POST(req: Request) {
       delivered: true,
       autoReplySent,
       ownerFrom: ownerResult.fromUsed,
+      ownerFallback,
     });
   } catch (err: any) {
     console.error("[contact] failure", err);
