@@ -12,9 +12,13 @@ const OWNER_EMAIL = site.email;
 // rejected, so an inquiry is never lost.
 const LEGACY_OWNER_EMAIL = "usedslotshop@gmail.com";
 // Resend only sends to arbitrary recipients from a verified domain. Try each
-// sending domain in order; the shared resend.dev sender is the final fallback
-// and can only email the Resend account owner.
+// sender in order, moving on whenever one is rejected. oneofakindslots.com is
+// the preferred sender and takes over automatically once it is verified at
+// resend.com/domains; until then usedslotshop.com (verified) is used. The
+// shared resend.dev sender is the final fallback and can only email the
+// Resend account owner.
 const FROM_ADDRESSES = [
+  `${site.name} <info@oneofakindslots.com>`,
   `${site.name} <noreply@usedslotshop.com>`,
   `${site.name} <noreply@usedslotmachineshop.com>`,
   `${site.name} <onboarding@resend.dev>`,
@@ -89,12 +93,12 @@ export async function POST(req: Request) {
     const resend = new Resend(apiKey);
     const fields = { name, email, phone, state, machine, message };
 
-    // Try the verified domain first; fall back to shared sender on domain error.
+    // Try each sender in order until one is accepted.
     async function sendOne(to: string, subject: string, html: string, replyTo: string) {
       let fromUsed = FROM_ADDRESSES[0];
       let r = await resend.emails.send({ from: fromUsed, to: [to], replyTo, subject, html });
       for (const from of FROM_ADDRESSES.slice(1)) {
-        if (!isDomainError(r)) break;
+        if (!r.error) break;
         fromUsed = from;
         r = await resend.emails.send({ from, to: [to], replyTo, subject, html });
       }
