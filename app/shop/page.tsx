@@ -48,7 +48,7 @@ export default async function ShopPage({
       <Section
         eyebrow={`${machines.length} Machines In Stock`}
         title="Shop Refurbished Slot Machines"
-        subtitle="All machines ship from our Kingman, AZ warehouse with a 1-year home-use warranty, free lifetime tech support, and insured freight delivery."
+        subtitle="All machines ship from our Arizona warehouse with a 1-year home-use warranty, free lifetime tech support, and insured freight delivery."
       >
         {/* Search bar */}
         <div className="mb-6">

@@ -12,13 +12,10 @@ const OWNER_EMAIL = site.email;
 // rejected, so an inquiry is never lost.
 const LEGACY_OWNER_EMAIL = "usedslotshop@gmail.com";
 // Resend only sends to arbitrary recipients from a verified domain. Try each
-// sender in order, moving on whenever one is rejected. oneofakindslots.com is
-// the preferred sender and takes over automatically once it is verified at
-// resend.com/domains; until then usedslotshop.com (verified) is used. The
-// shared resend.dev sender is the final fallback and can only email the
-// Resend account owner.
+// sender in order, moving on whenever one is rejected. usedslotshop.com is
+// verified at resend.com/domains. The shared resend.dev sender is the final
+// fallback and can only email the Resend account owner.
 const FROM_ADDRESSES = [
-  `${site.name} <info@oneofakindslots.com>`,
   `${site.name} <noreply@usedslotshop.com>`,
   `${site.name} <noreply@usedslotmachineshop.com>`,
   `${site.name} <onboarding@resend.dev>`,

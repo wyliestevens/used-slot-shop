@@ -25,10 +25,10 @@ export default function Navbar({ brands }: { brands: Brand[] }) {
   return (
     <header className="sticky top-0 z-50 border-b border-ink-800 bg-ink-950/85 backdrop-blur-xl">
       <div className="container-wide flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2" aria-label="One Of A Kind Slots — home">
+        <Link href="/" className="flex items-center gap-2" aria-label="Used Slot Shop — home">
           <Image
             src="/logo.png"
-            alt="One Of A Kind Slots"
+            alt="Used Slot Shop"
             width={160}
             height={160}
             priority

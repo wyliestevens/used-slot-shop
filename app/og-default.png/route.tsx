@@ -69,7 +69,7 @@ export async function GET() {
               display: "flex",
             }}
           >
-            928-418-5549 | Kingman, AZ | www.usedslotshop.com
+            928-435-5297 | Arizona | www.usedslotshop.com
           </div>
         </div>
       </div>

@@ -14,7 +14,7 @@
     "country": "US"
   },
   "hours": {
-    "weekdays": "Mon–Fri 8:00 AM – 4:00 PM MST By Appointment Only",
+    "weekdays": "Mon\u2013Fri 8:00 AM \u2013 4:00 PM MST By Appointment Only",
     "saturday": "Sat By Appointment Only",
     "sunday": "Sun Closed"
   },
