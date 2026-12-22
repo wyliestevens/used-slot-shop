@@ -17,7 +17,7 @@ export default function Footer() {
               className="h-16 w-16 rounded-lg object-cover"
             />
             <div className="font-display text-xl font-bold">
-              One Of A Kind<span className="text-brand-400"> Slots</span>
+              Used<span className="text-brand-400">Slot</span>Shop
             </div>
           </div>
           <p className="mt-4 text-sm text-ink-300 max-w-sm">

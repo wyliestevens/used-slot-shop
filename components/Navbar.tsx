@@ -35,7 +35,7 @@ export default function Navbar({ brands }: { brands: Brand[] }) {
             className="h-12 w-12 rounded-lg object-cover"
           />
           <span className="hidden sm:inline font-display text-lg font-bold tracking-tight text-white">
-            One Of A Kind<span className="text-brand-400"> Slots</span>
+            Used<span className="text-brand-400">Slot</span>Shop
           </span>
         </Link>
 
