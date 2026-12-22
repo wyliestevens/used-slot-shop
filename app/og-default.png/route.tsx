@@ -46,7 +46,7 @@ export async function GET() {
               display: "flex",
             }}
           >
-            Refurbished Casino Slot Machines — Shipped Nationwide
+            Refurbished Casino Slot Machines — Shipped Worldwide
           </div>
           <div
             style={{
