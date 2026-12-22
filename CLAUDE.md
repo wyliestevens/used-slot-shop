@@ -7,6 +7,15 @@
 - **Repo:** github.com/wyliestevens/used-slot-shop
 - **Domain:** www.usedslotshop.com
 
+## Last Session: 2026-12-22
+
+### Branding reverted to Used Slot Shop (Dec 22, 2026)
+- Site name, header/footer wordmark (split-JSX "Used<span>Slot</span>Shop"), copyright, og image all say **Used Slot Shop** again. Zero "One Of A Kind" refs on live pages (verified / , /contact, /shop, /blog).
+- The new separate site www.oneofakindslots.com (repo one-of-a-kind-slots) carries the OOAK brand; the two sites are now independently branded.
+- **Address is "Arizona" only** (Wylie's call): site.json region AZ with empty street/city, contact page "Based in Arizona" + generic AZ map embed, llms.txt, shipping/shop copy, og image "928-435-5297 | Arizona". Do not re-add Fort Mohave/Kingman street addresses to displayed contact info (blog-post prose mentioning Kingman left as-is).
+- Contact emails → usedslotshop1@gmail.com (Wylie set via admin); contact form sender list no longer tries info@oneofakindslots.com; og + tagline say "Shipped Worldwide" (matches Wylie's admin tagline edit).
+- Git identity set in this repo (was missing → unverifiable-author risk for Vercel): user.email 238578416+wyliestevens@users.noreply.github.com.
+
 ## Last Session: 2026-12-16
 
 ### What Was Done
